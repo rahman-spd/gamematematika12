@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Petualangan Angka — Game Matematika MTsN 12 Jakarta</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg: #10122A;
+    --bg-soft: #171A3B;
+    --card: #1E2150;
+    --card-hi: #262A63;
+    --line: #363B7A;
+    --text: #F3F1FF;
+    --text-muted: #9BA0D4;
+
+    --arit: #FF7A59;
+    --aljabar: #4ADE95;
+    --geometri: #FFC94D;
+    --pecahan: #B085F5;
+    --statistik: #5EC8FA;
+
+    --danger: #FF5C7A;
+    --success: #4ADE95;
+  }
+
+  *{box-sizing:border-box;}
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;}
+  }
+
+  html,body{
+    margin:0; padding:0; min-height:100%;
+    background:
+      radial-gradient(circle at 15% 0%, #23285e 0%, transparent 55%),
+      radial-gradient(circle at 90% 100%, #1c1148 0%, transparent 50%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter', system-ui, sans-serif;
+  }
+
+  .app{
+    max-width:720px;
+    margin:0 auto;
+    padding:20px 16px 40px;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .brand{ display:flex; flex-direction:column; line-height:1.1; }
+  .brand .kicker{
+    font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--text-muted); font-weight:600;
+  }
+  .brand h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:22px; margin:2px 0 0; font-weight:700;
+    background:linear-gradient(90deg, var(--arit), var(--pecahan));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .stats{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .stat-pill{
+    display:flex; align-items:center; gap:14px;
+    background:var(--card); border:1px solid var(--line);
+    border-radius:14px; padding:8px 14px;
+  }
+  .stat{ display:flex; align-items:center; gap:6px; font-size:14px; font-weight:600; }
+  .stat .lbl{ color:var(--text-muted); font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:.06em;}
+  .hearts{ display:flex; gap:3px; font-size:15px; }
+  .heart.lost{ opacity:.25; filter:grayscale(1); }
+  .player-pill{
+    display:flex; align-items:center; gap:8px;
+    background:var(--card); border:1px solid var(--line);
+    border-radius:14px; padding:7px 8px 7px 14px; font-size:13px; font-weight:600;
+  }
+  .avatar{
+    width:24px; height:24px; border-radius:50%;
+    background:linear-gradient(135deg, var(--arit), var(--pecahan));
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:700; color:#0B0C1F;
+  }
+  .logout-btn{
+    background:transparent; border:1px solid var(--line); color:var(--text-muted);
+    border-radius:10px; padding:5px 10px; font-size:12px; font-weight:600; cursor:pointer;
+  }
+  .logout-btn:hover{ border-color:var(--danger); color:var(--danger); }
+
+  /* ---------- Path map ---------- */
+  .path-wrap{
+    background:var(--bg-soft); border:1px solid var(--line);
+    border-radius:18px; padding:16px 14px 10px; overflow-x:auto;
+  }
+  .path-map{ display:flex; align-items:flex-end; gap:2px; min-width:600px; position:relative; }
+  .node-col{ flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; position:relative; }
+  .node-track{
+    position:absolute; top:19px; left:-50%; width:100%; height:2px;
+    background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 12px);
+    z-index:0;
+  }
+  .node-col:first-child .node-track{ display:none; }
+  .node{
+    width:38px; height:38px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px; z-index:1; background:var(--card);
+    border:2px solid var(--line); color:var(--text-muted);
+    transition: all .25s ease;
+  }
+  .node.done{ background: var(--topic-color, var(--success)); border-color: var(--topic-color, var(--success)); color:#0B0C1F; }
+  .node.current{
+    border-color: var(--topic-color, var(--arit)); color:var(--text);
+    box-shadow: 0 0 0 5px rgba(255,255,255,0.12);
+    transform: scale(1.12);
+  }
+  .node-label{ font-size:9px; color:var(--text-muted); font-weight:600; }
+
+  /* ---------- Card ---------- */
+  .game-card{
+    background:var(--card); border:1px solid var(--line);
+    border-radius:20px; padding:26px 22px;
+    display:flex; flex-direction:column; gap:18px;
+    flex:1; min-height:360px;
+  }
+  .hidden{ display:none !important; }
+
+  .btn{
+    font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:15px;
+    border:none; border-radius:12px; padding:13px 26px; cursor:pointer;
+    background:linear-gradient(90deg, var(--arit), var(--pecahan)); color:#0B0C1F;
+    transition: transform .15s ease, filter .15s ease;
+  }
+  .btn:hover:not(:disabled){ filter:brightness(1.08); }
+  .btn:active:not(:disabled){ transform:scale(.97); }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .btn:focus-visible{ outline:3px solid #fff; outline-offset:2px; }
+  .btn.ghost{ background:transparent; border:1px solid var(--line); color:var(--text); }
+  .btn.wide{ width:100%; }
+
+  /* ---------- Auth screen ---------- */
+  .auth-screen{ display:flex; flex-direction:column; gap:16px; margin:auto 0; max-width:360px; margin-left:auto; margin-right:auto; width:100%; }
+  .auth-head{ text-align:center; }
+  .auth-emoji{ font-size:44px; }
+  .auth-head h2{ font-family:'Space Grotesk', sans-serif; font-size:22px; margin:8px 0 4px; }
+  .auth-head p{ color:var(--text-muted); font-size:13px; margin:0; line-height:1.5; }
+  .tabs{ display:flex; background:var(--bg-soft); border-radius:12px; padding:4px; border:1px solid var(--line); }
+  .tab-btn{
+    flex:1; padding:9px; border:none; background:transparent; color:var(--text-muted);
+    font-weight:700; font-family:'Space Grotesk', sans-serif; font-size:13px;
+    border-radius:9px; cursor:pointer; transition: all .15s ease;
+  }
+  .tab-btn.active{ background:var(--card-hi); color:var(--text); }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field label{ font-size:12px; font-weight:600; color:var(--text-muted); }
+  .field input{
+    background:var(--bg-soft); border:2px solid var(--line); border-radius:12px;
+    padding:12px 14px; color:var(--text); font-size:15px; font-family:'Inter', sans-serif;
+  }
+  .field input:focus-visible{ outline:none; border-color:var(--pecahan); }
+  .auth-error{ font-size:13px; color:var(--danger); font-weight:600; min-height:18px; text-align:center; }
+  .auth-note{ font-size:11px; color:var(--text-muted); text-align:center; line-height:1.5; }
+
+  /* ---------- Topics screen ---------- */
+  .topics-screen{ display:flex; flex-direction:column; gap:16px; }
+  .topics-head h2{ font-family:'Space Grotesk', sans-serif; font-size:21px; margin:0 0 4px; }
+  .topics-head p{ color:var(--text-muted); font-size:13px; margin:0; }
+  .best-score-pill{
+    display:inline-block; margin-top:8px; font-size:12px; font-weight:700;
+    padding:5px 12px; border-radius:999px; background:var(--card-hi); color:var(--geometri);
+  }
+  .topic-list{ display:flex; flex-direction:column; gap:8px; }
+  .element-group{
+    display:flex; flex-direction:column; gap:8px;
+    border:1px solid var(--line); border-radius:14px; padding:12px;
+    background: var(--card);
+    background: color-mix(in srgb, var(--topic-color) 6%, var(--card));
+  }
+  .element-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .element-title{ font-size:13px; font-weight:700; color: var(--topic-color); display:flex; align-items:center; gap:6px; }
+  .select-all-btn{
+    background:transparent; border:1px solid var(--line); color:var(--text-muted);
+    border-radius:8px; padding:4px 9px; font-size:11px; font-weight:600; cursor:pointer;
+  }
+  .select-all-btn:hover{ border-color:var(--topic-color); color:var(--text); }
+  .topic-card{
+    display:flex; align-items:center; gap:12px;
+    background:var(--bg-soft); border:2px solid var(--line);
+    border-radius:14px; padding:14px 16px; cursor:pointer;
+    transition: border-color .15s ease;
+  }
+  .topic-card.checked{ border-color: var(--topic-color); }
+  .topic-card input{ width:18px; height:18px; accent-color: var(--topic-color); flex:none; }
+  .topic-card .ticon{ font-size:20px; }
+  .topic-card .tname{ font-weight:700; font-size:14px; flex:1; }
+  .topics-error{ font-size:12px; color:var(--danger); font-weight:600; min-height:16px; }
+
+  /* Question screen */
+  .q-topbar{ display:flex; align-items:center; justify-content:space-between; }
+  .topic-badge{
+    display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; letter-spacing:.03em;
+    padding:5px 12px; border-radius:999px;
+    background: rgba(255,255,255,0.08);
+    background: color-mix(in srgb, var(--topic-color) 18%, transparent);
+    color: var(--topic-color);
+  }
+  .level-tag{ font-size:12px; color:var(--text-muted); font-weight:600; }
+  .timer-track{ height:6px; border-radius:999px; background:var(--card-hi); overflow:hidden; }
+  .timer-fill{ height:100%; width:100%; border-radius:999px; background: var(--topic-color, var(--arit)); transition: width 1s linear; }
+  .question-text{ font-family:'Space Grotesk', sans-serif; font-size:21px; line-height:1.4; font-weight:700; margin:6px 0 4px; }
+  .options-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:420px){ .options-grid{ grid-template-columns:1fr; } }
+  .opt-btn{
+    font-family:'Inter', sans-serif; font-size:16px; font-weight:600; padding:16px 14px;
+    border-radius:14px; border:2px solid var(--line); background:var(--bg-soft); color:var(--text);
+    cursor:pointer; text-align:left; transition: border-color .15s ease, background .15s ease, transform .1s ease;
+  }
+  .opt-btn:hover:not(:disabled){ border-color: var(--topic-color); }
+  .opt-btn:focus-visible{ outline:3px solid #fff; outline-offset:2px; }
+  .opt-btn:active:not(:disabled){ transform:scale(.98); }
+  .opt-btn.correct{ background: rgba(74,222,149,0.15); background: color-mix(in srgb, var(--success) 25%, var(--bg-soft)); border-color:var(--success); }
+  .opt-btn.wrong{ background: rgba(255,92,122,0.15); background: color-mix(in srgb, var(--danger) 25%, var(--bg-soft)); border-color:var(--danger); }
+  .opt-btn:disabled{ cursor:default; opacity:.75; }
+  .feedback{ min-height:20px; font-size:13px; font-weight:600; color:var(--text-muted); }
+  .feedback.ok{ color:var(--success); }
+  .feedback.bad{ color:var(--danger); }
+
+  /* Result screen */
+  .result-screen{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:12px; margin:auto 0; }
+  .result-emoji{ font-size:56px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .result-score{ font-family:'Space Grotesk', sans-serif; font-size:38px; font-weight:700; }
+  .result-sub{ color:var(--text-muted); font-size:14px; }
+  .result-actions{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+
+  footer{ text-align:center; font-size:12px; color:var(--text-muted); }
+
+  /* ---------- Help button & modal ---------- */
+  .help-btn{
+    background:var(--card); border:1px solid var(--line); color:var(--text);
+    border-radius:12px; padding:9px 14px; font-size:13px; font-weight:700;
+    font-family:'Space Grotesk', sans-serif; cursor:pointer; white-space:nowrap;
+    transition: border-color .15s ease;
+  }
+  .help-btn:hover{ border-color:var(--geometri); }
+  .help-btn:focus-visible{ outline:3px solid #fff; outline-offset:2px; }
+
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(6,7,20,.72);
+    display:flex; align-items:center; justify-content:center;
+    padding:18px; z-index:50;
+  }
+  .modal-overlay.hidden{ display:none !important; }
+  .modal-box{
+    background:var(--card); border:1px solid var(--line); border-radius:20px;
+    max-width:520px; width:100%; max-height:85vh; overflow-y:auto;
+    padding:24px 22px; display:flex; flex-direction:column; gap:16px;
+  }
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .modal-head h2{ font-family:'Space Grotesk', sans-serif; font-size:20px; margin:0; }
+  .modal-close{
+    background:transparent; border:1px solid var(--line); color:var(--text-muted);
+    border-radius:10px; width:32px; height:32px; font-size:16px; cursor:pointer; flex:none;
+  }
+  .modal-close:hover{ border-color:var(--danger); color:var(--danger); }
+  .guide-step{ display:flex; gap:12px; align-items:flex-start; }
+  .guide-num{
+    flex:none; width:26px; height:26px; border-radius:50%;
+    background:var(--card-hi); color:var(--geometri); font-weight:700; font-size:13px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .guide-step p{ margin:0; font-size:14px; line-height:1.55; color:var(--text); }
+  .guide-step p b{ color:var(--geometri); }
+  .guide-legend{ display:flex; flex-wrap:wrap; gap:8px; }
+  .guide-legend span{
+    font-size:12px; font-weight:600; padding:5px 10px; border-radius:999px;
+    background:var(--bg-soft); border:1px solid var(--line);
+  }
+  .guide-divider{ border:none; border-top:1px solid var(--line); margin:2px 0; }
+
+  .lb-row{
+    display:flex; align-items:center; gap:10px;
+    padding:9px 10px; border-radius:10px; background:var(--bg-soft);
+    border:1px solid var(--line); font-size:13px;
+  }
+  .lb-row + .lb-row{ margin-top:6px; }
+  .lb-rank{ flex:none; width:22px; text-align:center; font-weight:700; color:var(--geometri); }
+  .lb-name{ flex:1; font-weight:600; }
+  .lb-score{ font-weight:700; font-family:'Space Grotesk', sans-serif; }
+
+  /* ---------- Admin stats ---------- */
+  .stat-grid{ display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; }
+  .stat-card{ background:var(--bg-soft); border:1px solid var(--line); border-radius:12px; padding:10px 12px; text-align:center; }
+  .stat-card .stat-val{ font-family:'Space Grotesk', sans-serif; font-size:22px; font-weight:700; color:var(--geometri); }
+  .stat-card .stat-label{ font-size:12px; color:var(--text-muted); font-weight:600; margin-top:2px; }
+  .admin-player-list{ max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
+  .admin-player-row{ display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:10px; background:var(--bg-soft); border:1px solid var(--line); font-size:13px; }
+  .admin-player-row .p-name{ flex:1; font-weight:600; }
+  .admin-player-row .p-score{ font-weight:700; font-family:'Space Grotesk', sans-serif; margin-right:6px; }
+  .admin-player-row .p-del{ background:transparent; border:1px solid var(--line); color:var(--danger); border-radius:8px; padding:4px 8px; font-size:12px; cursor:pointer; }
+  .admin-player-row .p-del:hover{ border-color:var(--danger); background:rgba(255,107,107,0.08); }
+  .admin-actions{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+
+  /* ---------- Lencana / badges ---------- */
+  .badge-row{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:2px; }
+  .badge-pill{
+    display:flex; align-items:center; gap:5px; font-size:12px; font-weight:700;
+    padding:5px 11px; border-radius:999px; background:var(--card-hi);
+    border:1px solid var(--line); color:var(--geometri);
+  }
+  .badge-empty{ font-size:12px; color:var(--text-muted); font-style:italic; }
+  .new-badge-toast{
+    display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700;
+    background: rgba(255,201,77,0.12);
+    background: color-mix(in srgb, var(--geometri) 18%, var(--card));
+    border:1px solid var(--geometri); border-radius:12px; padding:10px 14px;
+    color: var(--geometri); margin-top:4px;
+  }
+
+  /* ---------- Confetti ---------- */
+  .confetti-piece{
+    position:fixed; top:-20px; font-size:20px; pointer-events:none; z-index:999;
+    animation: confetti-fall linear forwards;
+  }
+  @keyframes confetti-fall{
+    to{ transform: translateY(110vh) rotate(360deg); opacity:0.2; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .confetti-piece{ display:none; }
+  }
+
+  .day-checks{ display:flex; flex-wrap:wrap; gap:6px; }
+  .day-chip{
+    display:flex; align-items:center; gap:5px; font-size:12px; font-weight:600;
+    padding:6px 10px; border-radius:999px; border:1px solid var(--line);
+    background:var(--bg-soft); cursor:pointer;
+  }
+  .day-chip input{ accent-color: var(--pecahan); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <span class="kicker">Game Matematika MTsN 12 Jakarta</span>
+      <h1>Petualangan Angka</h1>
+    </div>
+    <div class="stats" id="statsBar"></div>
+    <button class="help-btn" id="soundBtn" aria-pressed="false">🔇 Suara</button>
+    <button class="help-btn" id="leaderboardBtn" aria-haspopup="dialog">🏆 Papan Skor</button>
+    <button class="help-btn" id="helpBtn" aria-haspopup="dialog">❓ Cara Bermain</button>
+  </div>
+
+  <div class="path-wrap hidden" id="pathWrap">
+    <div class="path-map" id="pathMap"></div>
+  </div>
+
+  <div class="game-card" id="gameCard">
+
+    <!-- LOCKED (di luar jam belajar) -->
+    <div class="hidden" id="lockScreen">
+      <div class="auth-screen">
+        <div class="auth-head">
+          <div class="auth-emoji">🔒</div>
+          <h2>Di Luar Jam Belajar</h2>
+          <p id="lockMessage">Game ini hanya bisa diakses pada jam belajar yang ditentukan sekolah.</p>
+        </div>
+        <p class="auth-note" id="lockScheduleInfo" style="font-weight:600; color:var(--text);"></p>
+        <button class="btn ghost wide" id="lockAdminBtn">🔑 Saya Admin / Guru</button>
+      </div>
+    </div>
+
+    <!-- AUTH -->
+    <div class="hidden" id="authScreen">
+      <div class="auth-screen">
+        <div class="auth-head">
+          <div class="auth-emoji">🗺️</div>
+          <h2 id="authTitle">Masuk untuk mulai main</h2>
+          <p>Buat nama pemain sendiri supaya progres dan skormu tersimpan di perangkat ini.</p>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" id="tabLogin">Masuk</button>
+          <button class="tab-btn" id="tabRegister">Daftar Baru</button>
+        </div>
+        <div class="field">
+          <label for="nameInput">Nama Pemain</label>
+          <input id="nameInput" type="text" placeholder="mis. Aisyah" maxlength="20" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="passInput">Password</label>
+          <input id="passInput" type="password" placeholder="bebas, minimal 4 karakter" maxlength="30">
+        </div>
+        <p class="auth-error" id="authError"></p>
+        <button class="btn wide" id="authSubmit">Masuk</button>
+        <p class="auth-note">Ini hanya untuk membedakan pemain di perangkat yang sama, bukan sistem keamanan sungguhan — jangan pakai password pentingmu.</p>
+      </div>
+    </div>
+
+    <!-- TOPICS -->
+    <div class="hidden" id="topicsScreen">
+      <div class="topics-screen">
+        <div class="topics-head">
+          <h2 id="topicsGreeting">Halo!</h2>
+          <p>Centang sub-materi yang sudah kamu pelajari di sekolah (materi kelas 7, Kurikulum Merdeka). Level di petualangan akan diambil dari sub-materi yang dicentang saja.</p>
+          <span class="best-score-pill hidden" id="bestScorePill">Skor tertinggi: 0</span>
+          <div class="badge-row" id="badgeRow" style="margin-top:10px;"></div>
+        </div>
+        <div class="topic-list" id="topicList"></div>
+        <p class="topics-error" id="topicsError"></p>
+        <button class="btn wide" id="startBtn">Mulai Petualangan</button>
+      </div>
+    </div>
+
+    <!-- QUESTION -->
+    <div class="hidden" id="questionScreen">
+      <div class="q-topbar">
+        <span class="topic-badge" id="topicBadge">Topik</span>
+        <span class="level-tag" id="levelTag">Level 1 / 10</span>
+      </div>
+      <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+      <p class="question-text" id="questionText">Soal</p>
+      <div class="options-grid" id="optionsGrid"></div>
+      <p class="feedback" id="feedback"></p>
+    </div>
+
+    <!-- RESULT -->
+    <div class="hidden" id="resultScreen">
+      <div class="result-screen">
+        <div class="result-emoji" id="resultEmoji">🏆</div>
+        <h2 id="resultTitle" style="font-family:'Space Grotesk',sans-serif; margin:0;">Selesai!</h2>
+        <div class="stars" id="resultStars"></div>
+        <div class="result-score" id="resultScore">0</div>
+        <p class="result-sub" id="resultSub">poin dikumpulkan</p>
+        <div id="newBadgeArea"></div>
+        <div class="result-actions">
+          <button class="btn" id="retryBtn">Main Lagi</button>
+          <button class="btn ghost" id="changeTopicsBtn">Ganti Topik</button>
+          <button class="btn ghost" id="downloadResultBtn">⬇️ Unduh Hasil</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>Dibuat untuk latihan matematika tingkat MTsN 12 Jakarta • semua soal dibuat acak • data pemain tersimpan lokal di perangkat ini<br><a href="#" id="footerAdminLink" style="color:var(--text-muted);">⚙️ Pengaturan Akses (Admin)</a></footer>
+</div>
+
+<div class="modal-overlay hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="helpModalTitle">🗺️ Cara Bermain</h2>
+      <button class="modal-close" id="helpCloseBtn" aria-label="Tutup panduan">✕</button>
+    </div>
+
+    <div class="guide-step">
+      <span class="guide-num">1</span>
+      <p><b>Masuk atau Daftar.</b> Isi nama dan buat password bebas (minimal 4 karakter). Kalau baru pertama kali main, pilih tab "Daftar Baru". Kalau sudah pernah, pilih "Masuk" pakai nama & password yang sama.</p>
+    </div>
+    <div class="guide-step">
+      <span class="guide-num">2</span>
+      <p><b>Pilih sub-materi yang sudah dipelajari.</b> Materi dikelompokkan dalam 5 elemen (Bilangan, Aljabar, Pengukuran, Geometri, Analisis Data & Peluang) dengan sub-materi kelas 7 di dalamnya. Soal hanya diambil dari sub-materi yang dicentang, jadi murid tidak akan menemui soal yang belum diajarkan. Ada tombol "Pilih semua" di tiap elemen untuk mempercepat.</p>
+    </div>
+    <div class="guide-step">
+      <span class="guide-num">3</span>
+      <p><b>Jawab sebelum waktu habis.</b> Setiap soal punya batas waktu 20 detik (dilihat dari garis warna yang menyusut). Pilih salah satu dari 4 jawaban yang tersedia.</p>
+    </div>
+    <div class="guide-step">
+      <span class="guide-num">4</span>
+      <p><b>Jaga nyawa (❤️❤️❤️).</b> Jawaban salah atau waktu habis akan mengurangi 1 nyawa. Permainan berakhir jika nyawa habis sebelum menyelesaikan 10 level.</p>
+    </div>
+    <div class="guide-step">
+      <span class="guide-num">5</span>
+      <p><b>Kumpulkan skor.</b> Jawaban benar = 100 poin dasar + bonus kecepatan + bonus kalau menjawab benar berturut-turut (streak). Skor tertinggi akan otomatis tersimpan di profil murid.</p>
+    </div>
+    <div class="guide-step">
+      <span class="guide-num">6</span>
+      <p><b>Lihat & unduh hasil.</b> Klik "🏆 Papan Skor" di pojok atas untuk melihat rekap skor tertinggi semua pemain (bisa diunduh sebagai CSV). Setelah selesai main, ada juga tombol "⬇️ Unduh Hasil" untuk menyimpan hasil main saat itu.</p>
+    </div>
+    <div class="guide-step">
+      <span class="guide-num">7</span>
+      <p><b>Game hanya aktif di jam belajar.</b> Di luar jadwal yang ditentukan, murid akan melihat layar terkunci. Guru/admin bisa membuka lewat "⚙️ Pengaturan Akses (Admin)" di footer, memasukkan PIN, lalu mengatur jadwal atau membuka akses sementara.</p>
+    </div>
+
+    <hr class="guide-divider">
+
+    <p style="margin:0; font-size:13px; color:var(--text-muted); font-weight:600;">Topik dan lambangnya:</p>
+    <div class="guide-legend">
+      <span>🔢 Bilangan</span>
+      <span>✖️ Aljabar</span>
+      <span>📏 Pengukuran</span>
+      <span>📐 Geometri</span>
+      <span>📊 Analisis Data & Peluang</span>
+    </div>
+
+    <button class="btn wide" id="helpCloseBtn2">Mengerti, tutup panduan</button>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="leaderboardModal" role="dialog" aria-modal="true" aria-labelledby="lbModalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="lbModalTitle">🏆 Papan Skor Kelas</h2>
+      <button class="modal-close" id="lbCloseBtn" aria-label="Tutup papan skor">✕</button>
+    </div>
+    <p style="margin:0; font-size:12px; color:var(--text-muted); line-height:1.5;">
+      Papan skor ini menampilkan skor tertinggi semua pemain yang pernah membuka game ini — <b>terlihat oleh siapa saja</b> yang mengakses link yang sama, bukan hanya guru.
+    </p>
+    <div id="lbContent">
+      <p style="text-align:center; color:var(--text-muted); font-size:13px;">Memuat papan skor...</p>
+    </div>
+    <div class="result-actions">
+      <button class="btn ghost" id="lbRefreshBtn">🔄 Muat Ulang</button>
+      <button class="btn" id="lbDownloadBtn">⬇️ Unduh Rekap (CSV)</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="adminPinModal" role="dialog" aria-modal="true" aria-labelledby="adminPinTitle">
+  <div class="modal-box" style="max-width:360px;">
+    <div class="modal-head">
+      <h2 id="adminPinTitle">🔑 Masuk sebagai Admin</h2>
+      <button class="modal-close" id="adminPinCloseBtn" aria-label="Tutup">✕</button>
+    </div>
+    <div class="field">
+      <label for="adminPinInput">PIN Admin</label>
+      <input id="adminPinInput" type="password" placeholder="Masukkan PIN admin" maxlength="20">
+    </div>
+    <p class="auth-error" id="adminPinError"></p>
+    <button class="btn wide" id="adminPinSubmit">Masuk</button>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="adminPanelModal" role="dialog" aria-modal="true" aria-labelledby="adminPanelTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="adminPanelTitle">⚙️ Pengaturan Jam Belajar</h2>
+      <button class="modal-close" id="adminPanelCloseBtn" aria-label="Tutup">✕</button>
+    </div>
+
+    <div class="field">
+      <label>Hari akses diizinkan</label>
+      <div class="day-checks" id="dayChecks"></div>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <div class="field" style="flex:1;">
+        <label for="startTimeInput">Jam mulai</label>
+        <input id="startTimeInput" type="time">
+      </div>
+      <div class="field" style="flex:1;">
+        <label for="endTimeInput">Jam selesai</label>
+        <input id="endTimeInput" type="time">
+      </div>
+    </div>
+    <button class="btn wide" id="saveScheduleBtn">💾 Simpan Jadwal</button>
+    <p id="adminSaveMsg" style="margin:0; font-size:12px; font-weight:600; min-height:16px;"></p>
+
+    <hr class="guide-divider">
+
+    <p style="margin:0; font-size:13px; font-weight:700;">Akses darurat</p>
+    <div class="result-actions">
+      <button class="btn ghost" id="unlockTodayBtn">🔓 Buka Akses Hari Ini</button>
+      <button class="btn ghost" id="forceLockBtn">🚫 Kunci Sekarang</button>
+    </div>
+    <p id="accessStatusText" style="margin:0; font-size:12px; color:var(--text-muted);"></p>
+
+    <hr class="guide-divider">
+
+    <p style="margin:0; font-size:13px; font-weight:700;">Ganti PIN Admin</p>
+    <div class="field">
+      <label for="newAdminPinInput">PIN baru (minimal 4 karakter)</label>
+      <input id="newAdminPinInput" type="password" maxlength="20" placeholder="PIN baru">
+    </div>
+    <button class="btn ghost wide" id="changeAdminPinBtn">Ganti PIN</button>
+    <p class="auth-note">PIN ini pembatas sederhana untuk siswa biasa, bukan keamanan tingkat tinggi — siswa yang cukup mahir teknis berpotensi tetap bisa melihatnya lewat alat pengembang browser.</p>
+
+    <hr class="guide-divider">
+
+    <p style="margin:0; font-size:13px; font-weight:700;">📊 Statistik Kelas</p>
+    <div class="stat-grid" id="adminStatsGrid">
+      <div class="stat-card"><div class="stat-val" id="statTotal">0</div><div class="stat-label">Total Pemain</div></div>
+      <div class="stat-card"><div class="stat-val" id="statAvg">0</div><div class="stat-label">Rata-rata Skor</div></div>
+      <div class="stat-card"><div class="stat-val" id="statHigh">0</div><div class="stat-label">Skor Tertinggi</div></div>
+      <div class="stat-card"><div class="stat-val" id="statLow">0</div><div class="stat-label">Skor Terendah</div></div>
+    </div>
+
+    <div class="admin-player-list" id="adminPlayerList"></div>
+
+    <div class="admin-actions">
+      <button class="btn ghost" id="adminRefreshStatsBtn">🔄 Muat Ulang</button>
+      <button class="btn ghost" id="adminDownloadBtn">📥 Unduh Rekap CSV</button>
+      <button class="btn danger" id="adminResetAllBtn">🗑️ Reset Semua Data</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+
+  /* ================================================================
+     STORAGE ADAPTER (perbaikan utama)
+     Kode asli mengandalkan window.storage yang tidak tersedia
+     di browser standar. Adapter ini otomatis pakai window.storage
+     kalau ada, atau jatuh ke localStorage.
+  ================================================================ */
+  const storage = (function(){
+    if(window.storage && typeof window.storage.get === 'function'){
+      return window.storage;
+    }
+    // Fallback localStorage
+    return {
+      async get(key, shared){
+        try{
+          const val = localStorage.getItem(key);
+          return val !== null ? { value: val } : null;
+        }catch(e){ return null; }
+      },
+      async set(key, value, shared){
+        try{ localStorage.setItem(key, value); }
+        catch(e){ console.error('localStorage set error', e); throw e; }
+      },
+      async list(prefix, shared){
+        try{
+          const keys = [];
+          for(let i=0; i<localStorage.length; i++){
+            const k = localStorage.key(i);
+            if(k && k.startsWith(prefix)) keys.push(k);
+          }
+          return { keys };
+        }catch(e){ return { keys: [] }; }
+      }
+    };
+  })();
+
+  // Struktur materi mengikuti Capaian Pembelajaran Matematika Fase D (Kurikulum Merdeka),
+  // untuk tahap ini difokuskan pada sub-materi kelas 7.
+  const ELEMENTS = {
+    bilangan: { label:'Bilangan', icon:'🔢', color:'var(--arit)', subtopics:{
+      bilat:     { label:'Bilangan Bulat' },
+      rasional:  { label:'Bilangan Rasional & Desimal' },
+      rasio:     { label:'Rasio, Proporsi & Skala' },
+    }},
+    aljabar: { label:'Aljabar', icon:'✖️', color:'var(--aljabar)', subtopics:{
+      bentuk: { label:'Bentuk Aljabar' },
+      plsv:   { label:'Persamaan Linear Satu Variabel' },
+      ptlsv:  { label:'Pertidaksamaan Linear Satu Variabel' },
+    }},
+    pengukuran: { label:'Pengukuran', icon:'📏', color:'var(--pecahan)', subtopics:{
+      bangundatar: { label:'Keliling & Luas Segiempat dan Segitiga' },
+    }},
+    geometri: { label:'Geometri', icon:'📐', color:'var(--geometri)', subtopics:{
+      sudut: { label:'Hubungan Antar-Sudut' },
+    }},
+    data: { label:'Analisis Data & Peluang', icon:'📊', color:'var(--statistik)', subtopics:{
+      penyajian: { label:'Penyajian Data' },
+      pusat:     { label:'Mean, Median, Modus' },
+    }},
+  };
+  // Ratakan jadi peta sub-materi tunggal agar mudah dicari saat membangun level.
+  const SUBTOPICS = {};
+  Object.entries(ELEMENTS).forEach(([ekey, el]) => {
+    Object.entries(el.subtopics).forEach(([skey, sv]) => {
+      SUBTOPICS[skey] = { key:skey, label:sv.label, elementKey:ekey, elementLabel:el.label, icon:el.icon, color:el.color };
+    });
+  });
+  const TOTAL_LEVELS = 10;
+  const TIME_PER_Q = 20;
+
+  let session = { user: null };
+  let state = {};
+
+  function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+  function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+  function gcd(a,b){ a=Math.abs(a); b=Math.abs(b); return b===0?(a||1):gcd(b,a%b); }
+  function reduceFrac(num,den){ if(den<0){num=-num;den=-den;} const g=gcd(num,den); return [num/g, den/g]; }
+  function fracStr(num,den){ return den===1 ? `${num}` : `${num}/${den}`; }
+  function slugify(name){ return name.trim().toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_\-]/g,'') || 'pemain'; }
+
+  /* ---------- Storage helpers ---------- */
+  async function loadProfiles(){
+    try{
+      const r = await storage.get('profiles', false);
+      return r ? JSON.parse(r.value) : {};
+    }catch(e){ return {}; }
+  }
+  async function saveProfiles(profiles){
+    try{ await storage.set('profiles', JSON.stringify(profiles), false); }
+    catch(e){ console.error('Gagal menyimpan profil', e); }
+  }
+  async function loadProgress(slug){
+    try{
+      const r = await storage.get('progress:'+slug, false);
+      return r ? JSON.parse(r.value) : null;
+    }catch(e){ return null; }
+  }
+  async function saveProgress(slug, data){
+    try{ await storage.set('progress:'+slug, JSON.stringify(data), false); }
+    catch(e){ console.error('Gagal menyimpan progres', e); }
+  }
+  async function updateLeaderboard(slug, name, bestScore){
+    try{
+      await storage.set('leaderboard:'+slug, JSON.stringify({ name, bestScore, updatedAt: new Date().toISOString() }), true);
+    }catch(e){ console.error('Gagal memperbarui papan skor', e); }
+  }
+  async function loadLeaderboard(){
+    try{
+      const listRes = await storage.list('leaderboard:', true);
+      if(!listRes || !listRes.keys || listRes.keys.length === 0) return [];
+      const entries = [];
+      for(const key of listRes.keys){
+        try{
+          const r = await storage.get(key, true);
+          if(r && r.value){ const obj = JSON.parse(r.value); obj.slug = key.replace('leaderboard:',''); entries.push(obj); }
+        }catch(e){ /* lewati entri yang gagal dibaca */ }
+      }
+      entries.sort((a,b) => (b.bestScore||0) - (a.bestScore||0));
+      return entries;
+    }catch(e){ console.error('Gagal memuat papan skor', e); return []; }
+  }
+
+  /* ================= Access Control (jam belajar) ================= */
+  const DAY_NAMES = { 0:'Minggu', 1:'Senin', 2:'Selasa', 3:'Rabu', 4:'Kamis', 5:'Jumat', 6:'Sabtu' };
+  const DEFAULT_ACCESS = { days:[1,2,3,4,5], startTime:'07:00', endTime:'15:00', unlockUntil:null, forceLocked:false, adminPin:'admin123' };
+  let accessControl = { ...DEFAULT_ACCESS };
+
+  async function loadAccessControl(){
+    try{
+      const r = await storage.get('access_control', true);
+      if(!r || !r.value) return { ...DEFAULT_ACCESS };
+      const parsed = JSON.parse(r.value);
+      return { ...DEFAULT_ACCESS, ...parsed };
+    }catch(e){ return { ...DEFAULT_ACCESS }; }
+  }
+  async function saveAccessControl(ac){
+    for(let attempt=1; attempt<=2; attempt++){
+      try{
+        await storage.set('access_control', JSON.stringify(ac), true);
+        return true;
+      }catch(e){
+        console.error(`Gagal menyimpan jadwal akses (percobaan ${attempt})`, e);
+        if(attempt===2) return false;
+        await new Promise(r => setTimeout(r, 600));
+      }
+    }
+    return false;
+  }
+  function showAdminMsg(text, ok){
+    const el = $('adminSaveMsg');
+    if(!el) return;
+    el.textContent = text;
+    el.style.color = ok ? 'var(--success)' : 'var(--danger)';
+  }
+  function isWithinSchedule(ac, now){
+    if(ac.unlockUntil && now.getTime() < new Date(ac.unlockUntil).getTime()) return true;
+    if(ac.forceLocked) return false;
+    const day = now.getDay();
+    if(!ac.days.includes(day)) return false;
+    const [sh,sm] = ac.startTime.split(':').map(Number);
+    const [eh,em] = ac.endTime.split(':').map(Number);
+    const nowMin = now.getHours()*60 + now.getMinutes();
+    return nowMin >= (sh*60+sm) && nowMin <= (eh*60+em);
+  }
+  function scheduleDescription(ac){
+    const dayLabel = ac.days.length===7 ? 'Setiap hari' : ac.days.map(d=>DAY_NAMES[d]).join(', ');
+    return `${dayLabel}, pukul ${ac.startTime}–${ac.endTime}`;
+  }
+
+  async function checkAccessGate(){
+    accessControl = await loadAccessControl();
+    if(isWithinSchedule(accessControl, new Date())){
+      setAuthMode('login');
+      showScreen('auth');
+    } else {
+      $('lockScheduleInfo').textContent = `Jam belajar: ${scheduleDescription(accessControl)}`;
+      showScreen('lock');
+    }
+  }
+
+  $('lockAdminBtn').addEventListener('click', openAdminPin);
+  $('footerAdminLink').addEventListener('click', async (e) => {
+    e.preventDefault();
+    accessControl = await loadAccessControl();
+    openAdminPin();
+  });
+  function openAdminPin(){
+    $('adminPinInput').value = '';
+    $('adminPinError').textContent = '';
+    $('adminPinModal').classList.remove('hidden');
+  }
+  function closeAdminPin(){ $('adminPinModal').classList.add('hidden'); }
+  $('adminPinCloseBtn').addEventListener('click', closeAdminPin);
+  $('adminPinModal').addEventListener('click', (e)=>{ if(e.target.id==='adminPinModal') closeAdminPin(); });
+  $('adminPinSubmit').addEventListener('click', () => {
+    const pin = $('adminPinInput').value;
+    if(pin === accessControl.adminPin){
+      closeAdminPin();
+      openAdminPanel();
+    } else {
+      $('adminPinError').textContent = 'PIN salah. Coba lagi.';
+    }
+  });
+
+  function renderDayChecks(){
+    const wrap = $('dayChecks');
+    wrap.innerHTML = '';
+    [1,2,3,4,5,6,0].forEach(d => {
+      const label = document.createElement('label');
+      label.className = 'day-chip';
+      const checked = accessControl.days.includes(d);
+      label.innerHTML = `<input type="checkbox" data-day="${d}" ${checked?'checked':''}> ${DAY_NAMES[d]}`;
+      wrap.appendChild(label);
+    });
+  }
+  function renderAccessStatus(){
+    const now = new Date();
+    const allowedNow = isWithinSchedule(accessControl, now);
+    let extra = '';
+    if(accessControl.unlockUntil && now.getTime() < new Date(accessControl.unlockUntil).getTime()){
+      extra = ` (dibuka manual sampai ${new Date(accessControl.unlockUntil).toLocaleString('id-ID')})`;
+    } else if(accessControl.forceLocked){
+      extra = ' (dikunci manual oleh admin)';
+    }
+    $('accessStatusText').textContent = `Status saat ini: ${allowedNow ? '✅ Terbuka' : '🔒 Terkunci'}${extra}`;
+  }
+  function openAdminPanel(){
+    renderDayChecks();
+    $('startTimeInput').value = accessControl.startTime;
+    $('endTimeInput').value = accessControl.endTime;
+    $('newAdminPinInput').value = '';
+    $('adminSaveMsg').textContent = '';
+    renderAccessStatus();
+    renderAdminStats();
+    $('adminPanelModal').classList.remove('hidden');
+  }
+  function closeAdminPanel(){
+    $('adminPanelModal').classList.add('hidden');
+    // Perbaikan: hanya redirect kalau sedang di layar kunci,
+    // supaya pemain yang sedang bermain tidak tiba-tiba ke auth saat tutup panel admin.
+    if(!$('lockScreen').classList.contains('hidden')){
+      checkAccessGate();
+    }
+  }
+  $('adminPanelCloseBtn').addEventListener('click', closeAdminPanel);
+  $('adminPanelModal').addEventListener('click', (e)=>{ if(e.target.id==='adminPanelModal') closeAdminPanel(); });
+
+  $('saveScheduleBtn').addEventListener('click', async () => {
+    const days = [...document.querySelectorAll('#dayChecks input:checked')].map(el => Number(el.dataset.day));
+    accessControl.days = days.length>0 ? days : DEFAULT_ACCESS.days;
+    accessControl.startTime = $('startTimeInput').value || DEFAULT_ACCESS.startTime;
+    accessControl.endTime = $('endTimeInput').value || DEFAULT_ACCESS.endTime;
+    showAdminMsg('Menyimpan...', true);
+    const ok = await saveAccessControl(accessControl);
+    showAdminMsg(ok ? '✅ Jadwal tersimpan.' : '❌ Gagal menyimpan (server sedang bermasalah). Coba klik "Simpan Jadwal" sekali lagi.', ok);
+    renderAccessStatus();
+  });
+  $('unlockTodayBtn').addEventListener('click', async () => {
+    const endOfDay = new Date();
+    endOfDay.setHours(23,59,59,999);
+    accessControl.unlockUntil = endOfDay.toISOString();
+    accessControl.forceLocked = false;
+    showAdminMsg('Menyimpan...', true);
+    const ok = await saveAccessControl(accessControl);
+    showAdminMsg(ok ? '✅ Akses dibuka hari ini.' : '❌ Gagal menyimpan. Coba klik lagi.', ok);
+    renderAccessStatus();
+  });
+  $('forceLockBtn').addEventListener('click', async () => {
+    accessControl.forceLocked = true;
+    accessControl.unlockUntil = null;
+    showAdminMsg('Menyimpan...', true);
+    const ok = await saveAccessControl(accessControl);
+    showAdminMsg(ok ? '✅ Akses dikunci sekarang.' : '❌ Gagal menyimpan. Coba klik lagi.', ok);
+    renderAccessStatus();
+  });
+  $('changeAdminPinBtn').addEventListener('click', async () => {
+    const newPin = $('newAdminPinInput').value;
+    if(newPin.length < 4){ showAdminMsg('PIN minimal 4 karakter.', false); return; }
+    const prevPin = accessControl.adminPin;
+    accessControl.adminPin = newPin;
+    showAdminMsg('Menyimpan...', true);
+    const ok = await saveAccessControl(accessControl);
+    if(ok){
+      $('newAdminPinInput').value = '';
+      showAdminMsg('✅ PIN admin berhasil diganti.', true);
+    } else {
+      accessControl.adminPin = prevPin;
+      showAdminMsg('❌ Gagal menyimpan PIN baru. Coba lagi.', false);
+    }
+  });
+
+  async function renderAdminStats(){
+    const entries = await loadLeaderboard();
+    const total = entries.length;
+    const scores = entries.map(e => e.bestScore || 0);
+    const avg = total ? Math.round(scores.reduce((a,b)=>a+b,0)/total) : 0;
+    const high = total ? Math.max(...scores) : 0;
+    const low = total ? Math.min(...scores) : 0;
+
+    $('statTotal').textContent = total;
+    $('statAvg').textContent = avg;
+    $('statHigh').textContent = high;
+    $('statLow').textContent = low;
+
+    const listEl = $('adminPlayerList');
+    if(total === 0){
+      listEl.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:13px;">Belum ada data pemain.</p>';
+      return;
+    }
+    listEl.innerHTML = entries.map((e,i) => `
+      <div class="admin-player-row">
+        <span style="flex:none;width:22px;text-align:center;font-weight:700;color:var(--geometri);">${i+1}</span>
+        <span class="p-name">${e.name}</span>
+        <span class="p-score">${e.bestScore||0}</span>
+        <button class="p-del" data-slug="${e.slug||''}" title="Hapus data pemain ini">🗑️</button>
+      </div>
+    `).join('');
+    listEl.querySelectorAll('.p-del').forEach(btn => {
+      btn.addEventListener('click', async (ev) => {
+        const slug = ev.currentTarget.dataset.slug;
+        if(!slug) return;
+        if(!confirm('Yakin ingin menghapus data pemain ini? Semua skor & progresnya akan hilang.')) return;
+        try{
+          await storage.remove('progress:'+slug, false);
+          await storage.remove('leaderboard:'+slug, true);
+          renderAdminStats();
+        }catch(e){ alert('Gagal menghapus data pemain.'); }
+      });
+    });
+  }
+
+  $('adminRefreshStatsBtn').addEventListener('click', () => { renderAdminStats(); showAdminMsg('Statistik dimuat ulang.', true); });
+  $('adminDownloadBtn').addEventListener('click', async () => {
+    const entries = await loadLeaderboard();
+    if(entries.length === 0){ showAdminMsg('Belum ada data untuk diunduh.', false); return; }
+    const rows = [['No','Nama','Skor Tertinggi','Terakhir Main']];
+    entries.forEach((e,i) => rows.push([i+1, e.name, e.bestScore||0, e.updatedAt ? new Date(e.updatedAt).toLocaleString('id-ID') : '']));
+    downloadCSV('rekap-lengkap-kelas.csv', rows);
+    showAdminMsg('✅ Rekap diunduh.', true);
+  });
+  $('adminResetAllBtn').addEventListener('click', async () => {
+    if(!confirm('PERINGATAN: Ini akan menghapus SEMUA data pemain dan papan skor. Lanjutkan?')) return;
+    try{
+      const listRes = await storage.list('leaderboard:', true);
+      if(listRes && listRes.keys){
+        for(const key of listRes.keys){
+          const slug = key.replace('leaderboard:','');
+          await storage.remove('progress:'+slug, false);
+          await storage.remove(key, true);
+        }
+      }
+      const listRes2 = await storage.list('progress:', false);
+      if(listRes2 && listRes2.keys){
+        for(const key of listRes2.keys){
+          await storage.remove(key, false);
+        }
+      }
+      renderAdminStats();
+      showAdminMsg('✅ Semua data pemain telah direset.', true);
+    }catch(e){
+      showAdminMsg('❌ Gagal mereset data.', false);
+    }
+  });
+
+  /* ---------- Unduh CSV ---------- */
+  function downloadCSV(filename, rows){
+    const csv = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF' + csv], { type:'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  /* ---------- Joyful learning: pesan penyemangat, lencana, confetti, suara ---------- */
+  const PRAISE_WORDS = ['Benar!', 'Keren!', 'Mantap!', 'Top banget!', 'Jempol!', 'Hebat!', 'Luar biasa!', 'Jago!'];
+
+  const BADGE_DEFS = [
+    { id:'finisher',  icon:'🏅', label:'Penakluk 10 Level', check:(won, s) => won },
+    { id:'perfect',   icon:'🎯', label:'Sempurna Tanpa Cela', check:(won, s) => won && s.lives===3 },
+    { id:'comeback',  icon:'💪', label:'Pantang Menyerah',    check:(won, s) => won && s.lives===1 },
+    { id:'streak5',   icon:'🔥', label:'Beruntun 5x',         check:(won, s) => (s.maxStreak||0) >= 5 },
+    { id:'explorer',  icon:'🗺️', label:'Penjelajah Lengkap',  check:(won, s) => won && s.selectedTopics.length >= Object.keys(SUBTOPICS).length },
+  ];
+
+  function evaluateBadges(won){
+    if(!session.progress.badges) session.progress.badges = [];
+    const earnedNow = [];
+    BADGE_DEFS.forEach(b => {
+      if(!session.progress.badges.includes(b.id) && b.check(won, state)){
+        session.progress.badges.push(b.id);
+        earnedNow.push(b);
+      }
+    });
+    return earnedNow;
+  }
+
+  function renderBadgeRow(){
+    const row = $('badgeRow');
+    const earned = session.progress.badges || [];
+    if(earned.length === 0){
+      row.innerHTML = '<span class="badge-empty">Belum ada lencana — selesaikan petualangan untuk dapat lencana pertamamu!</span>';
+      return;
+    }
+    row.innerHTML = earned.map(id => {
+      const b = BADGE_DEFS.find(x => x.id===id);
+      if(!b) return '';
+      return `<span class="badge-pill">${b.icon} ${b.label}</span>`;
+    }).join('');
+  }
+
+  function launchConfetti(count=20){
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const emojis = ['🎉','⭐','✨','🎊','🟢','🔵','🟡'];
+    for(let i=0;i<count;i++){
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.textContent = emojis[randInt(0,emojis.length-1)];
+      piece.style.left = `${Math.random()*100}vw`;
+      const duration = 1.6 + Math.random()*1.2;
+      piece.style.animationDuration = `${duration}s`;
+      piece.style.opacity = '0.9';
+      document.body.appendChild(piece);
+      setTimeout(() => piece.remove(), duration*1000 + 100);
+    }
+  }
+
+  let soundOn = false;
+  let audioCtx = null;
+  function ensureAudioCtx(){
+    if(!audioCtx){
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if(Ctx) audioCtx = new Ctx();
+    }
+    return audioCtx;
+  }
+  function playTone(kind){
+    if(!soundOn) return;
+    const ctx = ensureAudioCtx();
+    if(!ctx) return;
+    if(ctx.state === 'suspended') ctx.resume();
+    const now = ctx.currentTime;
+    const freqs = kind==='correct' ? [523.25, 659.25, 783.99] : kind==='win' ? [523.25,659.25,783.99,1046.5] : [220, 164.8];
+    freqs.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      gain.gain.setValueAtTime(0.0001, now + i*0.09);
+      gain.gain.linearRampToValueAtTime(0.12, now + i*0.09 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i*0.09 + 0.22);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + i*0.09);
+      osc.stop(now + i*0.09 + 0.25);
+    });
+  }
+  $('soundBtn').addEventListener('click', () => {
+    soundOn = !soundOn;
+    $('soundBtn').textContent = soundOn ? '🔊 Suara' : '🔇 Suara';
+    $('soundBtn').setAttribute('aria-pressed', String(soundOn));
+    if(soundOn){ ensureAudioCtx(); playTone('correct'); }
+  });
+
+  /* ---------- Helper: pilihan jawaban ---------- */
+  function makeNumOptions(correct, minGap=2){
+    const opts = new Set([correct]);
+    const range = Math.max(minGap+1, Math.round(Math.abs(correct)*0.18)+2);
+    let guard=0;
+    while(opts.size<4 && guard<60){
+      guard++;
+      const delta = randInt(-range,range);
+      if(Math.abs(delta) < minGap) continue;
+      opts.add(correct+delta);
+    }
+    // Fallback: isi sampai 4 jika masih kurang
+    let extra=1;
+    while(opts.size<4){
+      opts.add(correct + (extra*minGap));
+      extra++;
+    }
+    return shuffle([...opts]).map(String);
+  }
+  function trimDec(n){
+    let s = n.toFixed(3).replace(/0+$/,'').replace(/\.$/,'');
+    return s === '' || s === '-' ? '0' : s;
+  }
+  function buildLinearStr(coef, constv){
+    let s = coef===1 ? 'x' : coef===-1 ? '-x' : `${coef}x`;
+    if(constv>0) s += ` + ${constv}`;
+    else if(constv<0) s += ` − ${Math.abs(constv)}`;
+    return s;
+  }
+
+  /* ================= BILANGAN ================= */
+  // Bilangan Bulat
+  function genBilat(level){
+    if(Math.random() < 0.3){
+      const nums = new Set();
+      while(nums.size < 4){ nums.add(randInt(-(20+level*3), 20+level*3)); }
+      const arr = [...nums];
+      const askMax = Math.random() < 0.5;
+      const correct = askMax ? Math.max(...arr) : Math.min(...arr);
+      return { text:`Bilangan manakah yang paling ${askMax?'besar':'kecil'} di antara ${arr.join(', ')}?`, correct, options: shuffle(arr).map(String) };
+    }
+    const ops = level<=3 ? ['+','-'] : ['+','-','*'];
+    function num(op){
+      let v = op==='*' ? randInt(2, 8+Math.floor(level/2)) : randInt(2, 18+level*3);
+      if(Math.random() < 0.4) v = -v;
+      return v;
+    }
+    const op1 = ops[randInt(0,ops.length-1)];
+    const op2 = ops[randInt(0,ops.length-1)];
+    const a=num(op1), b=num(op1), c=num(op2);
+    const fmt = n => n<0 ? `(${n})` : `${n}`;
+    const expr = `${fmt(a)} ${op1} ${fmt(b)} ${op2} ${fmt(c)}`;
+
+    // Perbaikan: ganti eval() dengan perhitungan langsung
+    let temp;
+    if(op1 === '+') temp = a + b;
+    else if(op1 === '-') temp = a - b;
+    else if(op1 === '*') temp = a * b;
+    let correct;
+    if(op2 === '+') correct = temp + c;
+    else if(op2 === '-') correct = temp - c;
+    else if(op2 === '*') correct = temp * c;
+    else correct = temp;
+
+    return { text:`Berapa hasil dari ${expr} ?`, correct, options: makeNumOptions(correct) };
+  }
+
+  // Bilangan Rasional & Desimal
+  function genRasional(level){
+    if(Math.random() < 0.5){
+      const x = randInt(10,150)/10, y = randInt(10,150)/10;
+      const isAdd = Math.random() < 0.6 || x < y;
+      let correct, text;
+      if(isAdd){ correct = Math.round((x+y)*10)/10; text = `Berapa hasil dari ${x.toFixed(1)} + ${y.toFixed(1)}?`; }
+      else { correct = Math.round((x-y)*10)/10; text = `Berapa hasil dari ${x.toFixed(1)} − ${y.toFixed(1)}?`; }
+      const opts = new Set([correct.toFixed(1)]);
+      let guard=0;
+      while(opts.size<4 && guard<50){
+        guard++;
+        const d = randInt(-15,15)/10;
+        if(d===0) continue;
+        opts.add((Math.round((correct+d)*10)/10).toFixed(1));
+      }
+      return { text, correct: correct.toFixed(1), options: shuffle([...opts]) };
+    } else {
+      const dens = [2,4,5,10,20,25,50];
+      const den = dens[randInt(0,dens.length-1)];
+      const num = randInt(1, den-1);
+      const correctVal = num/den;
+      const correctStr = trimDec(correctVal);
+      const opts = new Set([correctStr]);
+      let k=1, guard=0;
+      while(opts.size<4 && guard<60){
+        guard++;
+        const sign = guard%2===0 ? 1 : -1;
+        let v = correctVal + sign*0.1*k;
+        if(v>0 && v<1.6) opts.add(trimDec(v));
+        if(guard%2!==0) k++;
+      }
+      while(opts.size<4){ opts.add(trimDec(Math.max(0.01, correctVal + (Math.random()*0.6-0.3)))); }
+      return { text:`Ubah pecahan ${num}/${den} menjadi bentuk desimal!`, correct: correctStr, options: shuffle([...opts]) };
+    }
+  }
+
+  // Rasio, Proporsi & Skala
+  function genRasio(level){
+    if(Math.random() < 0.5){
+      const kmPerCm = [1,2,5][randInt(0,2)];
+      const skala = kmPerCm * 100000;
+      const jarakPeta = randInt(2, 10+level);
+      const correct = jarakPeta * kmPerCm;
+      return {
+        text:`Sebuah peta memiliki skala 1:${skala.toLocaleString('id-ID')}. Jika jarak dua kota pada peta adalah ${jarakPeta} cm, berapa jarak sebenarnya (dalam km)?`,
+        correct, options: makeNumOptions(correct, 1)
+      };
+    } else {
+      const qty1 = randInt(2,6);
+      const unit = randInt(2,10) * 1000;
+      const price1 = qty1 * unit;
+      const qty2 = randInt(qty1+1, qty1+6);
+      const correct = qty2 * unit;
+      const opts = new Set([correct]);
+      const deltaMultiples = shuffle([-2,-1,1,2,3]);
+      let di=0;
+      while(opts.size<4 && di<deltaMultiples.length){
+        const v = correct + deltaMultiples[di]*unit;
+        if(v>0) opts.add(v);
+        di++;
+      }
+      while(opts.size<4){ opts.add(correct + (opts.size+1)*unit); }
+      return {
+        text:`Harga ${qty1} buah pensil adalah Rp${price1.toLocaleString('id-ID')}. Dengan harga per satuan yang sama, berapa harga ${qty2} buah pensil? (jawab dalam angka rupiah, tanpa titik)`,
+        correct, options: shuffle([...opts]).map(String)
+      };
+    }
+  }
+
+  /* ================= ALJABAR ================= */
+  // Bentuk Aljabar
+  function genBentuk(level){
+    let a = randInt(2, 5+Math.floor(level/2));
+    let c = randInt(1, 4+Math.floor(level/2));
+    const b = randInt(1, 9+level);
+    const sign1 = Math.random()<0.5 ? '+' : '-';
+    const sign2 = Math.random()<0.5 ? '+' : '-';
+    let coef = sign1==='+' ? a+c : a-c;
+    if(coef===0){ c += 1; coef = sign1==='+' ? a+c : a-c; }
+    const constVal = sign2==='+' ? b : -b;
+    const exprStr = `${a}x ${sign1} ${c}x ${sign2} ${b}`;
+    const correct = buildLinearStr(coef, constVal);
+    const opts = new Set([correct]);
+    let guard=0;
+    while(opts.size<4 && guard<40){
+      guard++;
+      let dcoef = coef + randInt(-2,2);
+      while(dcoef===0){ dcoef = coef + randInt(-2,2); }
+      const flipConst = Math.random() < 0.3;
+      const dconst = flipConst ? -constVal : constVal + (Math.random()<0.5 ? randInt(-2,2) : 0);
+      opts.add(buildLinearStr(dcoef, dconst));
+    }
+    return { text:`Sederhanakan bentuk aljabar berikut: ${exprStr}`, correct, options: shuffle([...opts]) };
+  }
+
+  // Persamaan Linear Satu Variabel
+  function genPLSV(level){
+    const a = randInt(2, 3+Math.floor(level/2));
+    const x = randInt(2, 5+level);
+    const useMinus = Math.random() < 0.4;
+    const b = randInt(1, 8+level*2);
+    let c, text;
+    if(useMinus){ c = a*x - b; text = `Jika ${a}x − ${b} = ${c}, berapa nilai x?`; }
+    else { c = a*x + b; text = `Jika ${a}x + ${b} = ${c}, berapa nilai x?`; }
+    return { text, correct:x, options: makeNumOptions(x, 1) };
+  }
+
+  // Pertidaksamaan Linear Satu Variabel
+  function genPtLSV(level){
+    const a = randInt(2, 4+Math.floor(level/2));
+    const x0 = randInt(2, 6+level);
+    const b = randInt(1, 8+level*2);
+    const signs = ['<','>','≤','≥'];
+    const ineqSign = signs[randInt(0,3)];
+    const c = a*x0 + b;
+    const correct = `x ${ineqSign} ${x0}`;
+    const opts = new Set([correct]);
+    let guard=0;
+    while(opts.size<4 && guard<40){
+      guard++;
+      const nx = x0 + randInt(-3,3);
+      const ns = Math.random()<0.3 ? signs[randInt(0,3)] : ineqSign;
+      if(nx===x0 && ns===ineqSign) continue;
+      opts.add(`x ${ns} ${nx}`);
+    }
+    return { text:`Tentukan penyelesaian dari pertidaksamaan ${a}x + ${b} ${ineqSign} ${c}`, correct, options: shuffle([...opts]) };
+  }
+
+  /* ================= PENGUKURAN ================= */
+  // Keliling & Luas Segiempat dan Segitiga
+  function genBangunDatar(level){
+    const shapes = ['persegi','ppanjang','segitiga'];
+    const shape = shapes[randInt(0,2)];
+    const askLuas = Math.random() < 0.5;
+    let text, correct;
+    if(shape==='persegi'){
+      const s = randInt(3, 8+level);
+      correct = askLuas ? s*s : 4*s;
+      text = `Sebuah persegi memiliki sisi ${s} cm. Berapa ${askLuas?'luas':'keliling'}-nya (dalam cm${askLuas?'²':''})?`;
+    } else if(shape==='ppanjang'){
+      const p = randInt(5, 10+level);
+      const l = randInt(2, p-1);
+      correct = askLuas ? p*l : 2*(p+l);
+      text = `Persegi panjang memiliki panjang ${p} cm dan lebar ${l} cm. Berapa ${askLuas?'luas':'keliling'}-nya (dalam cm${askLuas?'²':''})?`;
+    } else {
+      let alas = randInt(4, 10+level);
+      let tinggi = randInt(3, 10+level);
+      if((alas*tinggi) % 2 !== 0){ tinggi += 1; }
+      correct = 0.5*alas*tinggi;
+      text = `Segitiga memiliki alas ${alas} cm dan tinggi ${tinggi} cm. Berapa luasnya (dalam cm²)?`;
+    }
+    return { text, correct, options: makeNumOptions(correct) };
+  }
+
+  /* ================= GEOMETRI ================= */
+  // Hubungan Antar-Sudut
+  function genSudut(level){
+    const scenario = ['pelurus','penyiku','segitiga','transversal'][randInt(0,3)];
+    let text, correct;
+    if(scenario==='pelurus'){
+      const a = randInt(20,150); correct = 180-a;
+      text = `Dua sudut saling berpelurus (jumlahnya 180°). Jika salah satu sudut besarnya ${a}°, berapa besar sudut lainnya?`;
+    } else if(scenario==='penyiku'){
+      const a = randInt(10,80); correct = 90-a;
+      text = `Dua sudut saling berpenyiku (jumlahnya 90°). Jika salah satu sudut besarnya ${a}°, berapa besar sudut lainnya?`;
+    } else if(scenario==='segitiga'){
+      const a = randInt(30,90);
+      const b = randInt(20, Math.min(Math.max(20,150-a),120));
+      correct = Math.max(180-a-b, 10);
+      text = `Dalam sebuah segitiga, dua sudutnya berukuran ${a}° dan ${b}°. Berapa besar sudut ketiga?`;
+    } else {
+      const a = randInt(30,150);
+      const subtype = ['sehadap','berseberangan','sepihak'][randInt(0,2)];
+      correct = subtype==='sepihak' ? 180-a : a;
+      const relLabel = subtype==='sehadap' ? 'sudut sehadap' : subtype==='berseberangan' ? 'sudut dalam berseberangan' : 'sudut dalam sepihak';
+      text = `Dua garis sejajar dipotong sebuah garis transversal. Sudut P besarnya ${a}°. Sudut Q adalah ${relLabel} dari sudut P. Berapa besar sudut Q?`;
+    }
+    return { text, correct, options: makeNumOptions(correct, 3) };
+  }
+
+  /* ================= ANALISIS DATA & PELUANG ================= */
+  // Penyajian Data
+  function genPenyajian(level){
+    if(Math.random() < 0.5){
+      const allCats = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+      const cats = shuffle(allCats).slice(0,4);
+      const values = cats.map(() => randInt(5, 15+level*2));
+      const qType = ['total','max','selisih'][randInt(0,2)];
+      const desc = cats.map((c,i) => `${c}: ${values[i]}`).join(', ');
+      if(qType==='total'){
+        const correct = values.reduce((s,v)=>s+v,0);
+        return { text:`Diagram batang menunjukkan jumlah buku terjual tiap hari — ${desc}. Berapa total buku terjual selama 4 hari tersebut?`, correct, options: makeNumOptions(correct,3) };
+      } else if(qType==='max'){
+        const idx = values.indexOf(Math.max(...values));
+        return { text:`Diagram batang menunjukkan jumlah buku terjual tiap hari — ${desc}. Pada hari apa penjualan buku paling banyak?`, correct: cats[idx], options: shuffle(cats) };
+      } else {
+        const correct = Math.max(...values) - Math.min(...values);
+        return { text:`Diagram batang menunjukkan jumlah buku terjual tiap hari — ${desc}. Berapa selisih penjualan tertinggi dan terendah?`, correct, options: makeNumOptions(correct,2) };
+      }
+    } else {
+      const presets = [[40,25,20,15],[50,20,20,10],[30,30,25,15],[45,25,20,10]];
+      const percents = presets[randInt(0,presets.length-1)];
+      const labels = shuffle(['Futsal','Basket','Musik','Seni Lukis','Pramuka','Paduan Suara']).slice(0,4);
+      const N = 20 * randInt(3,10);
+      const idx = randInt(0,3);
+      const correct = Math.round(percents[idx]*N/100);
+      const desc = labels.map((l,i) => `${l} ${percents[i]}%`).join(', ');
+      return { text:`Diagram lingkaran menunjukkan pilihan ekstrakurikuler dari ${N} siswa — ${desc}. Berapa siswa yang memilih ${labels[idx]}?`, correct, options: makeNumOptions(correct,3) };
+    }
+  }
+
+  // Mean, Median, Modus
+  function genPusat(level){
+    const qType = ['mean','median','modus'][randInt(0,2)];
+    if(qType==='mean'){
+      const m = randInt(5, 15+level);
+      const offsets = shuffle([-4,-2,0,2,4]);
+      const data = offsets.map(o => m+o);
+      return { text:`Berapa rata-rata (mean) dari data: ${data.join(', ')}?`, correct:m, options: makeNumOptions(m,1) };
+    } else if(qType==='median'){
+      let data = Array.from({length:5}, () => randInt(1, 20+level*2));
+      data.sort((a,b)=>a-b);
+      const median = data[2];
+      const display = shuffle(data);
+      return { text:`Berapa median dari data berikut: ${display.join(', ')}?`, correct: median, options: makeNumOptions(median,1) };
+    } else {
+      const base = Array.from({length:4}, () => randInt(1, 15+level));
+      const modeVal = base[randInt(0,3)];
+      const data = shuffle([...base, modeVal]);
+      return { text:`Berapa modus (nilai yang paling sering muncul) dari data berikut: ${data.join(', ')}?`, correct: modeVal, options: makeNumOptions(modeVal,1) };
+    }
+  }
+
+  const GENERATORS = {
+    bilat: genBilat, rasional: genRasional, rasio: genRasio,
+    bentuk: genBentuk, plsv: genPLSV, ptlsv: genPtLSV,
+    bangundatar: genBangunDatar,
+    sudut: genSudut,
+    penyajian: genPenyajian, pusat: genPusat,
+  };
+
+  /* ---------- DOM helpers ---------- */
+
+  function showScreen(name){
+    $('lockScreen').classList.toggle('hidden', name!=='lock');
+    $('authScreen').classList.toggle('hidden', name!=='auth');
+    $('topicsScreen').classList.toggle('hidden', name!=='topics');
+    $('questionScreen').classList.toggle('hidden', name!=='question');
+    $('resultScreen').classList.toggle('hidden', name!=='result');
+    $('pathWrap').classList.toggle('hidden', !(name==='question' || name==='result'));
+  }
+
+  function renderStatsBar(){
+    const bar = $('statsBar');
+    if(!session.user){ bar.innerHTML = ''; return; }
+    let hearts = '';
+    if(state.lives !== undefined){
+      for(let i=0;i<3;i++) hearts += i < state.lives ? '❤️' : '<span class="heart lost">❤️</span>';
+    }
+    bar.innerHTML = `
+      ${state.score !== undefined ? `
+      <div class="stat-pill">
+        <div class="stat"><span class="lbl">Skor</span><span>${state.score}</span></div>
+        <div class="stat"><span class="lbl">Nyawa</span><span class="hearts">${hearts}</span></div>
+      </div>` : ''}
+      <div class="player-pill">
+        <span class="avatar">${session.user.name.trim().charAt(0).toUpperCase() || '?'}</span>
+        <span>${session.user.name}</span>
+        <button class="logout-btn" id="logoutBtn">Keluar</button>
+      </div>
+    `;
+    // Perbaikan: gunakan onclick agar tidak menumpuk listener
+    const logoutBtn = $('logoutBtn');
+    if(logoutBtn) logoutBtn.onclick = logout;
+  }
+
+  function renderPathMap(){
+    const wrap = $('pathMap');
+    wrap.innerHTML = '';
+    state.levelOrder.forEach((topicKey, i) => {
+      const t = SUBTOPICS[topicKey];
+      const col = document.createElement('div');
+      col.className = 'node-col';
+      const track = document.createElement('div');
+      track.className = 'node-track';
+      const node = document.createElement('div');
+      node.className = 'node';
+      node.style.setProperty('--topic-color', t.color);
+      node.textContent = t.icon;
+      if(i < state.levelIndex) node.classList.add('done');
+      else if(i === state.levelIndex && state.phase==='question') node.classList.add('current');
+      const label = document.createElement('div');
+      label.className = 'node-label';
+      label.textContent = i+1;
+      col.appendChild(track); col.appendChild(node); col.appendChild(label);
+      wrap.appendChild(col);
+    });
+  }
+
+  /* ---------- Auth flow ---------- */
+  let authMode = 'login';
+  function setAuthMode(mode){
+    authMode = mode;
+    $('tabLogin').classList.toggle('active', mode==='login');
+    $('tabRegister').classList.toggle('active', mode==='register');
+    $('authTitle').textContent = mode==='login' ? 'Masuk untuk mulai main' : 'Buat pemain baru';
+    $('authSubmit').textContent = mode==='login' ? 'Masuk' : 'Daftar & Masuk';
+    $('authError').textContent = '';
+  }
+  $('tabLogin').addEventListener('click', ()=>setAuthMode('login'));
+  $('tabRegister').addEventListener('click', ()=>setAuthMode('register'));
+
+  $('authSubmit').addEventListener('click', async () => {
+    const name = $('nameInput').value.trim();
+    const pass = $('passInput').value;
+    const errEl = $('authError');
+    errEl.textContent = '';
+    if(name.length < 2){ errEl.textContent = 'Nama minimal 2 huruf.'; return; }
+    if(pass.length < 4){ errEl.textContent = 'Password minimal 4 karakter.'; return; }
+
+    $('authSubmit').disabled = true;
+    $('authSubmit').textContent = 'Memuat...';
+    const slug = slugify(name);
+    const profiles = await loadProfiles();
+
+    if(authMode === 'register'){
+      if(profiles[slug]){
+        errEl.textContent = 'Nama itu sudah dipakai. Coba nama lain atau masuk.';
+        $('authSubmit').disabled = false; $('authSubmit').textContent = 'Daftar & Masuk';
+        return;
+      }
+      profiles[slug] = { name, password: pass };
+      await saveProfiles(profiles);
+      await loginSuccess(slug, name);
+    } else {
+      const p = profiles[slug];
+      if(!p || p.password !== pass){
+        errEl.textContent = 'Nama atau password salah.';
+        $('authSubmit').disabled = false; $('authSubmit').textContent = 'Masuk';
+        return;
+      }
+      await loginSuccess(slug, p.name);
+    }
+  });
+
+  async function loginSuccess(slug, name){
+    session.user = { slug, name };
+    state = { phase:'topics' };
+    renderStatsBar();
+    const progress = await loadProgress(slug);
+    session.progress = progress || { bestScore:0, selectedTopics: Object.keys(SUBTOPICS), badges: [] };
+    if(!session.progress.badges) session.progress.badges = [];
+    session.progress.selectedTopics = (session.progress.selectedTopics || []).filter(k => SUBTOPICS[k]);
+    if(session.progress.selectedTopics.length === 0){ session.progress.selectedTopics = Object.keys(SUBTOPICS); }
+    renderTopicsScreen();
+    showScreen('topics');
+  }
+
+  function logout(){
+    clearInterval(state.timer);
+    session = { user:null };
+    state = {};
+    $('nameInput').value=''; $('passInput').value='';
+    setAuthMode('login');
+    renderStatsBar();
+    showScreen('auth');
+  }
+
+  /* ---------- Topics screen ---------- */
+  function renderTopicsScreen(){
+    $('topicsGreeting').textContent = `Halo, ${session.user.name}!`;
+    const best = $('bestScorePill');
+    if(session.progress.bestScore > 0){
+      best.textContent = `Skor tertinggi: ${session.progress.bestScore}`;
+      best.classList.remove('hidden');
+    } else { best.classList.add('hidden'); }
+    renderBadgeRow();
+
+    const list = $('topicList');
+    list.innerHTML = '';
+    Object.entries(ELEMENTS).forEach(([ekey, el]) => {
+      const group = document.createElement('div');
+      group.className = 'element-group';
+      group.style.setProperty('--topic-color', el.color);
+
+      const head = document.createElement('div');
+      head.className = 'element-head';
+      head.innerHTML = `
+        <span class="element-title"><span class="ticon">${el.icon}</span> ${el.label}</span>
+        <button type="button" class="select-all-btn">Pilih semua</button>
+      `;
+      group.appendChild(head);
+
+      const subKeys = Object.keys(el.subtopics);
+      const cardsWrap = document.createElement('div');
+      cardsWrap.className = 'topic-list';
+      subKeys.forEach(skey => {
+        const sv = el.subtopics[skey];
+        const checked = session.progress.selectedTopics.includes(skey);
+        const card = document.createElement('label');
+        card.className = 'topic-card' + (checked ? ' checked' : '');
+        card.style.setProperty('--topic-color', el.color);
+        card.innerHTML = `
+          <input type="checkbox" data-topic="${skey}" ${checked?'checked':''}>
+          <span class="tname">${sv.label}</span>
+        `;
+        const cb = card.querySelector('input');
+        cb.addEventListener('change', () => {
+          card.classList.toggle('checked', cb.checked);
+          $('topicsError').textContent = '';
+        });
+        cardsWrap.appendChild(card);
+      });
+      group.appendChild(cardsWrap);
+
+      head.querySelector('.select-all-btn').addEventListener('click', () => {
+        const boxes = [...cardsWrap.querySelectorAll('input')];
+        const allChecked = boxes.every(b => b.checked);
+        boxes.forEach(b => {
+          b.checked = !allChecked;
+          b.closest('.topic-card').classList.toggle('checked', b.checked);
+        });
+        $('topicsError').textContent = '';
+      });
+
+      list.appendChild(group);
+    });
+  }
+
+  $('startBtn').addEventListener('click', () => {
+    const chosen = [...document.querySelectorAll('#topicList input:checked')].map(el => el.dataset.topic);
+    if(chosen.length === 0){
+      $('topicsError').textContent = 'Pilih minimal satu topik yang sudah kamu pelajari.';
+      return;
+    }
+    session.progress.selectedTopics = chosen;
+    saveProgress(session.user.slug, session.progress);
+    startGame(chosen);
+  });
+
+  $('changeTopicsBtn').addEventListener('click', () => {
+    state.phase = 'topics';
+    renderTopicsScreen();
+    renderStatsBar();
+    showScreen('topics');
+  });
+
+  /* ---------- Game flow ---------- */
+  function buildLevelOrder(selectedTopics){
+    let order = [];
+    while(order.length < TOTAL_LEVELS){
+      order = order.concat(shuffle(selectedTopics));
+    }
+    return order.slice(0, TOTAL_LEVELS);
+  }
+
+  function startGame(selectedTopics){
+    state = {
+      selectedTopics,
+      levelOrder: buildLevelOrder(selectedTopics),
+      levelIndex: 0, score: 0, lives: 3, streak: 0, maxStreak: 0,
+      phase: 'question', timer: null, timeLeft: TIME_PER_Q,
+    };
+    renderStatsBar();
+    showScreen('question');
+    nextQuestion();
+  }
+
+  function nextQuestion(){
+    if(state.levelIndex >= TOTAL_LEVELS){ return endGame(true); }
+    if(state.lives <= 0){ return endGame(false); }
+
+    const topicKey = state.levelOrder[state.levelIndex];
+    const topic = SUBTOPICS[topicKey];
+    const q = GENERATORS[topicKey](state.levelIndex+1);
+    state.current = { topicKey, q };
+
+    $('topicBadge').textContent = `${topic.icon} ${topic.label}`;
+    $('topicBadge').style.setProperty('--topic-color', topic.color);
+    $('levelTag').textContent = `Level ${state.levelIndex+1} / ${TOTAL_LEVELS}`;
+    $('questionText').textContent = q.text;
+    $('feedback').textContent = '';
+    $('feedback').className = 'feedback';
+
+    const grid = $('optionsGrid');
+    grid.innerHTML = '';
+    q.options.forEach(optVal => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      btn.style.setProperty('--topic-color', topic.color);
+      btn.textContent = optVal;
+      btn.addEventListener('click', () => handleAnswer(optVal, btn));
+      grid.appendChild(btn);
+    });
+
+    $('timerFill').style.setProperty('--topic-color', topic.color);
+    renderPathMap();
+    renderStatsBar();
+    startTimer();
+  }
+
+  function startTimer(){
+    clearInterval(state.timer);
+    state.timeLeft = TIME_PER_Q;
+    state.timerStart = Date.now();
+    const fill = $('timerFill');
+    fill.style.transition = 'none';
+    fill.style.width = '100%';
+    // Perbaikan: pakai forced reflow agar transisi benar-benar reset
+    void fill.offsetWidth;
+    fill.style.transition = `width ${TIME_PER_Q}s linear`;
+    fill.style.width = '0%';
+
+    state.timer = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - state.timerStart) / 1000);
+      state.timeLeft = Math.max(0, TIME_PER_Q - elapsed);
+      if(state.timeLeft <= 0){ clearInterval(state.timer); handleAnswer(null, null); }
+    }, 250);
+  }
+
+  function handleAnswer(chosen, btnEl){
+    clearInterval(state.timer);
+    const { q } = state.current;
+    const correctStr = String(q.correct);
+    const isCorrect = chosen !== null && chosen === correctStr;
+
+    document.querySelectorAll('.opt-btn').forEach(b => {
+      b.disabled = true;
+      if(b.textContent === correctStr) b.classList.add('correct');
+      else if(b === btnEl && !isCorrect) b.classList.add('wrong');
+    });
+
+    if(isCorrect){
+      state.streak += 1;
+      state.maxStreak = Math.max(state.maxStreak||0, state.streak);
+      const timeBonus = Math.max(0, state.timeLeft) * 4;
+      const streakBonus = (state.streak-1) * 15;
+      const gained = 100 + timeBonus + streakBonus;
+      state.score += gained;
+      const praise = PRAISE_WORDS[randInt(0, PRAISE_WORDS.length-1)];
+      $('feedback').textContent = `${praise} +${gained} poin${state.streak>1 ? ` (streak x${state.streak})` : ''}`;
+      $('feedback').className = 'feedback ok';
+      launchConfetti(state.streak>=3 ? 26 : 14);
+      playTone('correct');
+    } else {
+      state.streak = 0;
+      state.lives -= 1;
+      $('feedback').textContent = chosen===null ? `Waktu habis. Jawaban benar: ${correctStr}` : `Belum tepat, coba lagi ya. Jawaban benar: ${correctStr}`;
+      $('feedback').className = 'feedback bad';
+      playTone('wrong');
+    }
+    renderStatsBar();
+
+    setTimeout(() => {
+      if(isCorrect) state.levelIndex += 1;
+      if(state.lives <= 0){ endGame(false); return; }
+      if(state.levelIndex >= TOTAL_LEVELS){ endGame(true); return; }
+      nextQuestion();
+    }, 1200);
+  }
+
+  async function endGame(won){
+    clearInterval(state.timer);
+    state.phase = 'result';
+    renderPathMap();
+    showScreen('result');
+
+    if(state.score > (session.progress.bestScore||0)){
+      session.progress.bestScore = state.score;
+    }
+    await saveProgress(session.user.slug, session.progress);
+    await updateLeaderboard(session.user.slug, session.user.name, session.progress.bestScore);
+
+    const stars = state.lives >= 3 ? 3 : state.lives===2 ? 2 : state.lives===1 ? 1 : (won?1:0);
+    $('resultEmoji').textContent = won ? '🏆' : '💥';
+    $('resultTitle').textContent = won ? 'Petualangan Selesai!' : 'Nyawa Habis!';
+    $('resultStars').textContent = '⭐'.repeat(Math.max(stars,0)) + '☆'.repeat(3-Math.max(stars,0));
+    $('resultScore').textContent = state.score;
+    $('resultSub').textContent = won
+      ? `Kamu menyelesaikan semua ${TOTAL_LEVELS} level dengan ${state.lives} nyawa tersisa.`
+      : `Kamu mencapai level ${state.levelIndex+1} dari ${TOTAL_LEVELS}. Coba lagi, yuk!`;
+
+    if(won){ launchConfetti(60); playTone('win'); }
+
+    const newBadges = evaluateBadges(won);
+    const badgeArea = $('newBadgeArea');
+    if(newBadges.length > 0){
+      badgeArea.innerHTML = `<div class="new-badge-toast">🎉 Lencana baru: ${newBadges.map(b=>`${b.icon} ${b.label}`).join(', ')}</div>`;
+    } else {
+      badgeArea.innerHTML = '';
+    }
+  }
+
+  $('retryBtn').addEventListener('click', () => startGame(state.selectedTopics));
+
+  $('downloadResultBtn').addEventListener('click', () => {
+    const tanggal = new Date().toLocaleString('id-ID');
+    downloadCSV(`hasil-${session.user.slug}.csv`, [
+      ['Nama','Skor','Level Tercapai','Total Level','Nyawa Tersisa','Tanggal'],
+      [session.user.name, state.score, Math.min(state.levelIndex+1, TOTAL_LEVELS), TOTAL_LEVELS, state.lives, tanggal],
+    ]);
+  });
+
+  /* ---------- Help modal ---------- */
+  function openHelp(){ $('helpModal').classList.remove('hidden'); }
+  function closeHelp(){ $('helpModal').classList.add('hidden'); }
+  $('helpBtn').addEventListener('click', openHelp);
+  $('helpCloseBtn').addEventListener('click', closeHelp);
+  $('helpCloseBtn2').addEventListener('click', closeHelp);
+  $('helpModal').addEventListener('click', (e) => { if(e.target.id === 'helpModal') closeHelp(); });
+
+  /* ---------- Leaderboard modal ---------- */
+  let lastLeaderboard = [];
+  function openLeaderboard(){
+    $('leaderboardModal').classList.remove('hidden');
+    refreshLeaderboard();
+  }
+  function closeLeaderboard(){ $('leaderboardModal').classList.add('hidden'); }
+  async function refreshLeaderboard(){
+    $('lbContent').innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:13px;">Memuat papan skor...</p>';
+    const entries = await loadLeaderboard();
+    lastLeaderboard = entries;
+    if(entries.length === 0){
+      $('lbContent').innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:13px;">Belum ada skor yang tercatat. Ajak murid mulai bermain dulu!</p>';
+      return;
+    }
+    $('lbContent').innerHTML = entries.map((e, i) => `
+      <div class="lb-row">
+        <span class="lb-rank">${i+1}</span>
+        <span class="lb-name">${e.name}</span>
+        <span class="lb-score">${e.bestScore}</span>
+      </div>
+    `).join('');
+  }
+  $('leaderboardBtn').addEventListener('click', openLeaderboard);
+  $('lbCloseBtn').addEventListener('click', closeLeaderboard);
+  $('lbRefreshBtn').addEventListener('click', refreshLeaderboard);
+  $('leaderboardModal').addEventListener('click', (e) => { if(e.target.id === 'leaderboardModal') closeLeaderboard(); });
+  $('lbDownloadBtn').addEventListener('click', () => {
+    if(lastLeaderboard.length === 0){ return; }
+    const rows = [['Peringkat','Nama','Skor Tertinggi','Terakhir Main']];
+    lastLeaderboard.forEach((e,i) => {
+      rows.push([i+1, e.name, e.bestScore, e.updatedAt ? new Date(e.updatedAt).toLocaleString('id-ID') : '']);
+    });
+    downloadCSV('rekap-papan-skor-kelas.csv', rows);
+  });
+
+  /* ---------- ESC key closes all modals (perbaikan) ---------- */
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape'){
+      closeHelp();
+      closeLeaderboard();
+      closeAdminPin();
+      closeAdminPanel();
+    }
+  });
+
+  /* ---------- Init ---------- */
+  renderStatsBar();
+  checkAccessGate();
+})();
+</script>
+</body>
+</html>
